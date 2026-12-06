@@ -83,7 +83,11 @@ export default function App() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Guard: skip drawing if canvas has no valid dimensions
+    if (canvas.width <= 0 || canvas.height <= 0) return;
+
     const cellSize = canvas.width / GRID_SIZE;
+    if (cellSize <= 0) return;
 
     // Clear canvas
     ctx.fillStyle = '#1a1a2e';
@@ -106,7 +110,8 @@ export default function App() {
     // Draw food with glow effect
     const foodX = food.x * cellSize + cellSize / 2;
     const foodY = food.y * cellSize + cellSize / 2;
-    const foodRadius = (cellSize / 2 - 2) * (foodPulse ? 1.1 : 0.9);
+    // Clamp foodRadius to always be positive (minimum 1px)
+    const foodRadius = Math.max(1, (cellSize / 2 - 2) * (foodPulse ? 1.1 : 0.9));
 
     // Food glow
     const gradient = ctx.createRadialGradient(foodX, foodY, 0, foodX, foodY, cellSize);
@@ -121,7 +126,7 @@ export default function App() {
     ctx.fillStyle = '#ff5252';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(foodX - foodRadius * 0.3, foodY - foodRadius * 0.3, foodRadius * 0.3, 0, Math.PI * 2);
+    ctx.arc(foodX - foodRadius * 0.3, foodY - foodRadius * 0.3, Math.max(0.5, foodRadius * 0.3), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.fill();
 
@@ -130,6 +135,8 @@ export default function App() {
       const x = segment.x * cellSize;
       const y = segment.y * cellSize;
       const padding = 1;
+      // Ensure segment dimensions are positive
+      const segSize = Math.max(1, cellSize - padding * 2);
 
       if (index === 0) {
         // Head - brighter
@@ -138,11 +145,11 @@ export default function App() {
         headGradient.addColorStop(1, '#22c55e');
         ctx.fillStyle = headGradient;
         ctx.beginPath();
-        ctx.roundRect(x + padding, y + padding, cellSize - padding * 2, cellSize - padding * 2, 5);
+        ctx.roundRect(x + padding, y + padding, segSize, segSize, Math.min(5, segSize / 2));
         ctx.fill();
 
         // Eyes
-        const eyeSize = cellSize * 0.15;
+        const eyeSize = Math.max(0.5, cellSize * 0.15);
         ctx.fillStyle = '#1a1a2e';
         let eye1X: number, eye1Y: number, eye2X: number, eye2Y: number;
         const dir = directionRef.current;
@@ -171,7 +178,7 @@ export default function App() {
         const green = Math.floor(180 + (index / snake.length) * 40);
         ctx.fillStyle = `rgba(34, ${green}, 80, ${alpha})`;
         ctx.beginPath();
-        ctx.roundRect(x + padding, y + padding, cellSize - padding * 2, cellSize - padding * 2, 4);
+        ctx.roundRect(x + padding, y + padding, segSize, segSize, Math.min(4, segSize / 2));
         ctx.fill();
       }
     });
@@ -276,7 +283,7 @@ export default function App() {
       if (!canvas) return;
       const container = canvas.parentElement;
       if (!container) return;
-      const size = Math.min(container.clientWidth, container.clientHeight, 500);
+      const size = Math.max(GRID_SIZE * 2, Math.min(container.clientWidth, container.clientHeight, 500));
       canvas.width = size;
       canvas.height = size;
       drawGame();
